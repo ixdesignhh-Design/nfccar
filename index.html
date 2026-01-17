@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#e9eef5" />
+  <title>IX Service NFC Tag</title>
+  <meta name="description" content="IX Service NFC Tag: Digitale Service-Historie für Fahrzeuge. Werkstatt-Login, Service-Checklisten, Kundenansicht (read-only)." />
+
+  <style>
+    :root{
+      /* LIGHT MODE (metal/glass) */
+      --bg0:#f6f8fb;
+      --bg1:#eef2f7;
+      --ink:#0b1220;
+      --muted:rgba(11,18,32,.70);
+
+      --glass: rgba(255,255,255,.62);
+      --glass2: rgba(255,255,255,.78);
+      --stroke: rgba(15,23,42,.10);
+      --stroke2: rgba(15,23,42,.14);
+
+      --shadow: 0 20px 60px rgba(12,18,28,.14);
+      --shadow2: 0 10px 30px rgba(12,18,28,.10);
+
+      --accent:#6b7787;     /* metal */
+      --accent2:#2b3647;    /* darker metal */
+      --ok:#117a37;
+      --warn:#9a6b00;
+      --bad:#b42318;
+
+      --r:16px;
+      --r2:22px;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 650px at 18% -10%, rgba(90,105,125,.14), transparent 55%),
+        radial-gradient(900px 520px at 120% 10%, rgba(90,105,125,.10), transparent 55%),
+        radial-gradient(900px 700px at 40% 120%, rgba(90,105,125,.08), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    a{ color:inherit; text-decoration:none; }
+    button, input, select, textarea{ font-family:inherit; color:inherit; }
+
+    .wrap{ max-width:1180px; margin:0 auto; padding: 96px 18px 44px; }
+
+    /* Topbar */
+    .topbar{
+      position:fixed; left:0; top:0; right:0;
+      z-index:50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.62));
+      border-bottom: 1px solid var(--stroke);
+    }
+    .topbar-inner{
+      max-width:1180px; margin:0 auto;
+      padding: 12px 18px;
+      display:flex; align-items:center; gap:14px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px; min-width: 240px;
+    }
+    .logo{
+      width:34px; height:34px; border-radius: 10px;
+      background:
+        radial-gradient(120% 120% at 20% 20%, rgba(255,255,255,.90), rgba(255,255,255,.35)),
+        linear-gradient(180deg, rgba(120,135,155,.28), rgba(255,255,255,.18));
+      border: 1px solid rgba(15,23,42,.14);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 12px 30px rgba(12,18,28,.12);
+      position:relative;
+    }
+    .logo:after{
+      content:"IX";
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      font-weight:900;
+      letter-spacing:.5px;
+      color: rgba(20,30,45,.92);
+      text-shadow: 0 1px 0 rgba(255,255,255,.65);
+      font-size: 14px;
+    }
+    .brand h1{
+      font-size: 14px; margin:0; line-height:1.05;
+      letter-spacing:.3px;
+    }
+    .brand small{ display:block; margin-top:2px; color: var(--muted); font-size:11px; }
+
+    .nav{
+      display:flex; gap:8px; flex:1;
+      align-items:center;
+      overflow:hidden;
+    }
+    .nav a{
+      padding:10px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      color: rgba(11,18,32,.78);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .nav a:hover{
+      background: rgba(255,255,255,.55);
+      border-color: rgba(15,23,42,.12);
+    }
+    .nav a.active{
+      background: rgba(255,255,255,.70);
+      border-color: rgba(15,23,42,.14);
+      color: rgba(11,18,32,.92);
+    }
+
+    .top-actions{
+      display:flex; align-items:center; gap:10px;
+    }
+    .pill{
+      padding:10px 12px;
+      border-radius: 999px;
+      border:1px solid rgba(15,23,42,.12);
+      background: rgba(255,255,255,.60);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.70);
+      font-size: 12px;
+      color: rgba(11,18,32,.82);
+      display:flex; align-items:center; gap:8px;
+      user-select:none;
+    }
+    .dot{
+      width:8px; height:8px; border-radius:99px;
+      background: rgba(12,18,28,.24);
+      box-shadow:none;
+    }
+
+    /* Quick contact */
+    .quick-contact{
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 60;
+      display:flex;
+      flex-direction: column;
+      gap:10px;
+    }
+    .qc-btn{
+      width: 52px; height: 52px;
+      border-radius: 18px;
+      border: 1px solid rgba(15,23,42,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.56));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 14px 40px rgba(12,18,28,.14);
+      display:grid; place-items:center;
+      cursor:pointer;
+      user-select:none;
+    }
+    .qc-btn:hover{ border-color: rgba(15,23,42,.18); transform: translateY(-1px); }
+    .qc-btn:active{ transform: translateY(0px); }
+
+    .qc-hint{
+      position:absolute;
+      right: 64px;
+      padding:10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(15,23,42,.12);
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(11,18,32,.88);
+      font-size: 12px;
+      white-space: nowrap;
+      box-shadow: var(--shadow2);
+      opacity:0;
+      pointer-events:none;
+      transform: translateX(6px);
+      transition: .2s ease;
+    }
+    .qc-wrap{ position:relative; }
+    .qc-wrap:hover .qc-hint{ opacity:1; transform: translateX(0); }
+
+    /* Layout */
+    .hero{
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 920px){
+      .hero{ grid-template-columns: 1fr; }
+      .brand{ min-width: unset; }
+      .nav{ display:none; }
+    }
+
+    .card{
+      border-radius: var(--r2);
+      border: 1px solid rgba(15,23,42,.10);
+      background:
+        radial-gradient(120% 120% at 10% 0%, rgba(120,135,155,.12), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.58));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      position:relative;
+      overflow:hidden;
+    }
+    .card:before{
+      content:"";
+      position:absolute; inset:-1px;
+      border-radius: inherit;
+      background: linear-gradient(120deg, rgba(255,255,255,.70), transparent 35%, rgba(255,255,255,.45));
+      opacity:.70;
+      pointer-events:none;
+    }
+    .card > *{ position:relative; }
+
+    .kicker{
+      display:inline-flex; align-items:center; gap:8px;
+      font-size: 12px;
+      color: rgba(11,18,32,.78);
+      border: 1px solid rgba(15,23,42,.10);
+      background: rgba(255,255,255,.62);
+      padding: 8px 10px;
+      border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.70);
+    }
+    .kicker code{ font-family: var(--mono); font-size: 11px; color: rgba(11,18,32,.78); }
+
+    h2{
+      margin: 14px 0 10px;
+      font-size: 28px;
+      letter-spacing: .2px;
+      line-height: 1.12;
+      color: rgba(11,18,32,.94);
+    }
+    p{ margin: 0 0 10px; color: rgba(11,18,32,.74); line-height: 1.55; }
+    .muted{ color: rgba(11,18,32,.66); }
+
+    .grid3{ display:grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+    @media (max-width: 920px){ .grid3{ grid-template-columns: 1fr; } }
+
+    .mini{
+      border-radius: var(--r);
+      border: 1px solid rgba(15,23,42,.10);
+      background: rgba(255,255,255,.62);
+      padding: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+    }
+    .mini h3{ margin: 0 0 6px; font-size: 14px; letter-spacing:.2px; color: rgba(11,18,32,.92); }
+    .mini p{ margin:0; font-size: 13px; color: rgba(11,18,32,.72); }
+
+    .cta-row{
+      display:flex; flex-wrap: wrap;
+      gap: 10px; margin-top: 14px;
+    }
+    .btn{
+      border:1px solid rgba(15,23,42,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.62));
+      border-radius: 16px;
+      padding: 12px 14px;
+      cursor:pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.80), 0 10px 26px rgba(12,18,28,.12);
+      color: rgba(11,18,32,.92);
+      font-weight: 750;
+      letter-spacing:.2px;
+      font-size: 13px;
+      transition: transform .15s ease, border-color .15s ease;
+      user-select:none;
+      display:inline-flex; align-items:center; gap:10px;
+    }
+    .btn:hover{ border-color: rgba(15,23,42,.18); transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0); }
+    .btn.secondary{
+      background: rgba(255,255,255,.62);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+      font-weight: 700;
+    }
+    .btn.primary{
+      border-color: rgba(43,54,71,.18);
+      background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.66));
+    }
+    .btn.danger{ border-color: rgba(180,35,24,.20); color: rgba(180,35,24,.90); }
+
+    .row{ display:flex; gap: 14px; flex-wrap: wrap; }
+    .row > *{ flex: 1; min-width: 220px; }
+
+    .section{ margin-top: 16px; display:grid; gap: 14px; }
+    .hr{ height:1px; background: rgba(15,23,42,.10); margin: 14px 0; }
+
+    /* Forms */
+    .field{ display:flex; flex-direction: column; gap: 7px; margin: 10px 0; }
+    .label{ font-size: 12px; color: rgba(11,18,32,.68); }
+    .input, .select, .textarea{
+      border-radius: 14px;
+      border: 1px solid rgba(15,23,42,.12);
+      background: rgba(255,255,255,.72);
+      padding: 12px 12px;
+      color: rgba(11,18,32,.92);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.80);
+      outline:none;
+    }
+    .textarea{ min-height: 90px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus{
+      border-color: rgba(43,54,71,.22);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 0 0 4px rgba(43,54,71,.08);
+    }
+
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(15,23,42,.10);
+      background: rgba(255,255,255,.62);
+      font-size: 12px;
+      color: rgba(11,18,32,.78);
+      margin-right: 8px;
+      margin-top: 6px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+    }
+    .tag code{ font-family: var(--mono); font-size: 11px; color: rgba(11,18,32,.82); }
+
+    .badge{
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing:.2px;
+      color: rgba(11,18,32,.82);
+      background: rgba(255,255,255,.62);
+      border:1px solid rgba(15,23,42,.10);
+      padding: 6px 10px;
+      border-radius: 999px;
+      display:inline-block;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+    }
+
+    /* Checklist */
+    .check-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 920px){ .check-grid{ grid-template-columns: 1fr; } }
+
+    .check-cat{
+      border-radius: var(--r);
+      border: 1px solid rgba(15,23,42,.10);
+      background: rgba(255,255,255,.62);
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+    }
+    .check-cat h4{
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: rgba(11,18,32,.92);
+      letter-spacing:.2px;
+      display:flex; align-items:center; justify-content: space-between;
+      gap: 10px;
+    }
+    .checks{ display:grid; gap: 8px; }
+    .chk{
+      display:flex; align-items:flex-start; gap:10px;
+      padding: 9px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(15,23,42,.08);
+      background: rgba(255,255,255,.70);
+    }
+    .chk input{ margin-top: 2px; }
+    .chk .txt{ font-size: 13px; color: rgba(11,18,32,.78); line-height: 1.35; }
+    .smallnote{ font-size: 12px; color: rgba(11,18,32,.64); }
+
+    /* Lists */
+    .list{ display:grid; gap: 10px; }
+    .item{
+      border-radius: var(--r);
+      border: 1px solid rgba(15,23,42,.10);
+      background: rgba(255,255,255,.62);
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+      display:flex; justify-content: space-between; gap: 12px;
+      align-items: flex-start;
+    }
+    .item h4{ margin:0 0 4px; font-size: 14px; letter-spacing:.2px; color: rgba(11,18,32,.92); }
+    .item p{ margin:0; font-size: 13px; color: rgba(11,18,32,.70); }
+    .item .right{ display:flex; gap: 8px; flex-wrap: wrap; justify-content:flex-end; }
+
+    .footer{
+      margin-top: 16px;
+      color: rgba(11,18,32,.62);
+      font-size: 12px;
+      text-align:center;
+      padding: 18px 0 10px;
+    }
+
+    .fade-in{ animation: fade .25s ease both; }
+    @keyframes fade{ from{ opacity:0; transform: translateY(4px);} to{opacity:1; transform: translateY(0);} }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 70;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(15,23,42,.12);
+      background: rgba(255,255,255,.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(11,18,32,.88);
+      box-shadow: var(--shadow2);
+      opacity:0;
+      pointer-events:none;
+      transition: .2s ease;
+      font-size: 12px;
+    }
+    .toast.show{ opacity:1; transform: translateX(-50%) translateY(-2px); }
+
+    .hidden{ display:none !important; }
+
+    /* Simple inline icons (not ugly + with labels) */
+    .ico{
+      width: 16px; height: 16px; display:inline-block;
+      border-radius: 5px;
+      border: 1px solid rgba(15,23,42,.14);
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.70));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.80);
+      position:relative;
+    }
+    .ico:after{
+      content:"";
+      position:absolute; inset: 4px;
+      border-radius: 3px;
+      border: 1px solid rgba(43,54,71,.22);
+      opacity:.75;
+    }
+    .btn .label{ margin:0; font-size:13px; color: inherit; }
+  </style>
+</head>
+
+<body>
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" role="banner">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>IX Service NFC Tag</h1>
+          <small>Digitale Service-Historie für Fahrzeuge</small>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Hauptmenü">
+        <a href="#/" data-nav="home">Start</a>
+        <a href="#/login" data-nav="login">Login</a>
+        <a href="#/how" data-nav="how">So funktioniert’s</a>
+        <a href="#/demo" data-nav="demo">Demo</a>
+      </nav>
+
+      <div class="top-actions">
+        <div class="pill" id="sessionPill">
+          <span class="dot" id="sessionDot"></span>
+          <span id="sessionText">Nicht eingeloggt</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK CONTACT -->
+  <div class="quick-contact" aria-label="Schnellkontakt">
+    <div class="qc-wrap">
+      <div class="qc-hint">Telefon</div>
+      <a class="qc-btn" id="qcPhone" href="tel:+491234567890" aria-label="Telefon anrufen" title="Telefon">
+        <span style="font-family:var(--mono); font-size:12px; color:rgba(11,18,32,.85);">TEL</span>
+      </a>
+    </div>
+    <div class="qc-wrap">
+      <div class="qc-hint">WhatsApp</div>
+      <a class="qc-btn" id="qcWa" href="https://wa.me/491234567890" aria-label="WhatsApp öffnen" title="WhatsApp" target="_blank" rel="noopener">
+        <span style="font-family:var(--mono); font-size:12px; color:rgba(11,18,32,.85);">WA</span>
+      </a>
+    </div>
+    <div class="qc-wrap">
+      <div class="qc-hint">E-Mail</div>
+      <a class="qc-btn" id="qcMail" href="mailto:contact@ixservice.test" aria-label="E-Mail schreiben" title="E-Mail">
+        <span style="font-family:var(--mono); font-size:12px; color:rgba(11,18,32,.85);">@</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="app" class="fade-in"></div>
+
+    <div class="footer">
+      Demo/MVP ohne Backend (Daten werden lokal im Browser gespeichert). Für Produktion: Login + Datenbank + Rechteverwaltung.
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===========
+     STATE / DB (local demo)
+     =========== */
+
+  const LS_KEY = "ixservice_mvp_v2_light";
+  const nowISO = () => new Date().toISOString();
+  const todayYMD = () => new Date().toISOString().slice(0,10);
+
+  const seed = () => ({
+    meta: { createdAt: nowISO(), version: "2.0-light" },
+    users: [
+      { id:"u_admin", role:"admin", email:"admin@ixservice.test", pass:"admin123", name:"Admin (IX Service)" },
+      { id:"u_ws1", role:"workshop", email:"werkstatt@ixservice.test", pass:"workshop123", name:"Werkstatt Demo", workshopId:"w_1" }
+    ],
+    workshops: [
+      {
+        id:"w_1",
+        name:"Werkstatt Demo",
+        address:{ street:"Musterstraße 12", zip:"20095", city:"Hamburg", country:"DE" },
+        phone:"+49 123 4567890",
+        whatsapp:"+49 123 4567890",
+        email:"werkstatt@ixservice.test"
+      }
+    ],
+    checklists: { w_1: defaultChecklist() },
+    vehicles: [
+      { id:"v_1", plate:"HH-IX 123", vin:"", make:"VW", model:"Golf 7", workshopId:"w_1", createdAt: nowISO() }
+    ],
+    serviceEntries: [
+      {
+        id:"s_1",
+        vehicleId:"v_1",
+        workshopId:"w_1",
+        date: todayYMD(),
+        km: 184250,
+        make:"VW",
+        model:"Golf 7",
+        notes:"Ölwechsel + Filter. Kurze Sichtprüfung.",
+        tasksDone: ["Motoröl gewechselt","Ölfilter ersetzt","Innenraumfilter ersetzt","Bremsen Sichtprüfung"],
+        createdAt: nowISO()
+      }
+    ]
+  });
+
+  function defaultChecklist(){
+    return [
+      { id:"c_engine", title:"Motor & Ölservice", items:[
+        "Motoröl gewechselt","Ölfilter ersetzt","Luftfilter ersetzt","Kraftstofffilter ersetzt",
+        "Zündkerzen / Glühkerzen geprüft/ersetzt","Keilrippenriemen geprüft","OBD/Fehlerspeicher ausgelesen"
+      ]},
+      { id:"c_fluids", title:"Flüssigkeiten", items:[
+        "Bremsflüssigkeit geprüft/erneuert","Kühlmittel geprüft/erneuert","Getriebeöl geprüft/erneuert",
+        "Servolenkung/Lenkhilfe geprüft","Scheibenwaschflüssigkeit aufgefüllt"
+      ]},
+      { id:"c_brakes", title:"Bremsen", items:[
+        "Bremsen Sichtprüfung","Bremsbeläge vorn geprüft/ersetzt","Bremsbeläge hinten geprüft/ersetzt",
+        "Bremsscheiben vorn geprüft/ersetzt","Bremsscheiben hinten geprüft/ersetzt"
+      ]},
+      { id:"c_tires", title:"Reifen", items:[
+        "Reifendruck geprüft","Profiltiefe gemessen","Reifen gewechselt (Sommer/Winter)","Auswuchten","Achsvermessung geprüft"
+      ]},
+      { id:"c_other", title:"Sonstiges", items:[
+        "Batterie geprüft","Lichtanlage geprüft","Wischerblätter ersetzt","Unterboden Sichtprüfung","Probefahrt"
+      ]}
+    ];
+  }
+
+  function loadDB(){
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw){
+      const s = seed();
+      localStorage.setItem(LS_KEY, JSON.stringify(s));
+      return s;
+    }
+    try{ return JSON.parse(raw); }
+    catch(e){
+      const s = seed();
+      localStorage.setItem(LS_KEY, JSON.stringify(s));
+      return s;
+    }
+  }
+  function saveDB(db){ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+
+  let db = loadDB();
+
+  const session = { userId:null, role:null };
+
+  function getUser(){
+    if(!session.userId) return null;
+    return db.users.find(u => u.id === session.userId) || null;
+  }
+
+  function setSessionPill(){
+    const dot = document.getElementById("sessionDot");
+    const text = document.getElementById("sessionText");
+    const u = getUser();
+    if(!u){
+      dot.style.background = "rgba(12,18,28,.22)";
+      dot.style.boxShadow = "none";
+      text.textContent = "Nicht eingeloggt";
+      return;
+    }
+    dot.style.background = "rgba(17,122,55,.85)";
+    dot.style.boxShadow = "0 0 0 3px rgba(17,122,55,.10)";
+    text.textContent = (u.role === "admin") ? "Admin" : "Werkstatt";
+  }
+
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=> t.classList.remove("show"), 2200);
+  }
+
+  function uid(prefix){
+    return prefix + "_" + Math.random().toString(16).slice(2,10) + "_" + Math.random().toString(16).slice(2,6);
+  }
+
+  /* ===========
+     ROUTER
+     =========== */
+
+  const app = document.getElementById("app");
+
+  const routes = {
+    "/": renderHome,
+    "/how": renderHow,
+    "/demo": renderDemo,
+    "/login": renderLogin,
+    "/workshop": renderWorkshop,
+    "/admin": renderAdmin,
+    "/vehicle": renderVehicle
+  };
+
+  function parseHash(){
+    const h = (location.hash || "#/").slice(1);
+    const parts = h.split("/").filter(Boolean);
+    const path = "/" + (parts[0] || "");
+    const arg = parts.slice(1).join("/") || "";
+    return { path, arg: decodeURIComponent(arg) };
+  }
+
+  function setActiveNav(){
+    const { path } = parseHash();
+    document.querySelectorAll("[data-nav]").forEach(a => a.classList.remove("active"));
+    const map = { "/":"home", "/how":"how", "/demo":"demo", "/login":"login" };
+    const key = map[path] || "home";
+    const el = document.querySelector(`[data-nav="${key}"]`);
+    if(el) el.classList.add("active");
+  }
+
+  function navigate(hash){ location.hash = hash; }
+
+  window.addEventListener("hashchange", () => render());
+  window.addEventListener("load", () => { setSessionPill(); render(); });
+
+  function render(){
+    setActiveNav();
+    setSessionPill();
+    app.classList.remove("fade-in");
+    void app.offsetWidth;
+    app.classList.add("fade-in");
+
+    const { path, arg } = parseHash();
+    if(path === "/vehicle"){ routes["/vehicle"](arg); return; }
+
+    const fn = routes[path] || renderHome;
+    fn(arg);
+  }
+
+  /* ===========
+     HELPERS
+     =========== */
+
+  function el(html){
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  }
+
+  function escapeHTML(s){
+    return String(s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function requireRole(role){
+    const u = getUser();
+    if(!u || u.role !== role){
+      toast("Bitte zuerst einloggen.");
+      navigate("#/login");
+      return false;
+    }
+    return true;
+  }
+
+  function findWorkshopForUser(u){
+    if(!u || u.role !== "workshop") return null;
+    return db.workshops.find(w => w.id === u.workshopId) || null;
+  }
+
+  /* ===========
+     PAGES
+     =========== */
+
+  function renderHome(){
+    const u = getUser();
+    app.innerHTML = "";
+
+    const left = el(`
+      <div class="card">
+        <div class="kicker">
+          <span class="badge">MVP</span>
+          <span>IX Service NFC Tag</span>
+          <code>Werkstatt • Checkliste • Kundenansicht</code>
+        </div>
+
+        <h2>Service-Historie, die man wirklich nutzt.</h2>
+        <p>
+          Werkstatt trägt den Service ein. Kunde scannt und sieht den Verlauf <b>read-only</b>.
+          Kein Papier, keine Diskussion, alles sauber dokumentiert.
+        </p>
+
+        <div class="cta-row">
+          <button class="btn primary" id="goLogin"><span class="ico"></span><span>Login (Werkstatt / Admin)</span></button>
+          <button class="btn secondary" id="goCustomer"><span class="ico"></span><span>Kundenansicht öffnen</span></button>
+          <button class="btn secondary" id="goHow"><span class="ico"></span><span>So funktioniert’s</span></button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="grid3">
+          <div class="mini">
+            <h3>Werkstatt</h3>
+            <p>Fahrzeug anlegen, Service abhaken, speichern. Fertig.</p>
+          </div>
+          <div class="mini">
+            <h3>Kunde</h3>
+            <p>Nur scannen und Verlauf ansehen. Keine App, kein Login.</p>
+          </div>
+          <div class="mini">
+            <h3>Admin</h3>
+            <p>Werkstätten verwalten. Später: Sticker/IDs und Pakete.</p>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const right = el(`
+      <div class="card">
+        <h3 style="margin:0 0 8px; font-size:14px; letter-spacing:.2px; color:rgba(11,18,32,.92);">Schnell testen</h3>
+        <p class="muted" style="margin-bottom:12px;">
+          Diese Demo ist lokal gespeichert (Browser). Für echte Produktion ersetzen wir das später durch Backend.
+        </p>
+
+        <div class="row">
+          <div class="field" style="margin:0;">
+            <div class="label">Kundenansicht (Kennzeichen)</div>
+            <input class="input" id="plateQuick" value="HH-IX 123" />
+            <div class="smallnote">Tipp: Im Workshop Panel kannst du neue Fahrzeuge anlegen.</div>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn secondary" id="openCustomer"><span class="ico"></span><span>Ansicht öffnen</span></button>
+          ${u ? `<button class="btn secondary" id="goPanel"><span class="ico"></span><span>${u.role === "admin" ? "Admin Panel" : "Werkstatt Panel"}</span></button>` : ``}
+          <button class="btn" id="reset"><span class="ico"></span><span>Demo zurücksetzen</span></button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="mini">
+          <h3 style="margin:0 0 8px;">Demo-Login</h3>
+          <p class="muted" style="margin:0;">
+            Admin: <code style="font-family:var(--mono)">admin@ixservice.test</code> / <code style="font-family:var(--mono)">admin123</code><br/>
+            Werkstatt: <code style="font-family:var(--mono)">werkstatt@ixservice.test</code> / <code style="font-family:var(--mono)">workshop123</code>
+          </p>
+        </div>
+      </div>
+    `);
+
+    const hero = el(`<div class="hero"></div>`);
+    hero.appendChild(left);
+    hero.appendChild(right);
+    app.appendChild(hero);
+
+    left.querySelector("#goLogin").onclick = () => navigate("#/login");
+    left.querySelector("#goHow").onclick = () => navigate("#/how");
+    left.querySelector("#goCustomer").onclick = () => navigate("#/vehicle/" + encodeURIComponent("HH-IX 123"));
+
+    right.querySelector("#openCustomer").onclick = () => {
+      const plate = right.querySelector("#plateQuick").value.trim();
+      navigate("#/vehicle/" + encodeURIComponent(plate || "HH-IX 123"));
+    };
+    const gp = right.querySelector("#goPanel");
+    if(gp){
+      gp.onclick = () => {
+        const uu = getUser();
+        navigate(uu.role === "admin" ? "#/admin" : "#/workshop");
+      };
+    }
+    right.querySelector("#reset").onclick = () => {
+      localStorage.removeItem(LS_KEY);
+      db = loadDB();
+      session.userId = null;
+      session.role = null;
+      setSessionPill();
+      toast("Demo-Daten zurückgesetzt.");
+      render();
+    };
+  }
+
+  function renderHow(){
+    app.innerHTML = `
+      <div class="card">
+        <div class="kicker"><span class="badge">Flow</span><span>So funktioniert’s</span></div>
+        <h2>Einfaches Prinzip. Klare Rechte.</h2>
+        <div class="section">
+          <div class="grid3">
+            <div class="mini">
+              <h3>1) Werkstatt loggt sich ein</h3>
+              <p>Im Workshop Panel werden Fahrzeuge angelegt und Serviceeinträge gespeichert.</p>
+            </div>
+            <div class="mini">
+              <h3>2) Service abhaken</h3>
+              <p>Marke/Modell + Kilometer + Datum + Checkliste. Optional Notiz.</p>
+            </div>
+            <div class="mini">
+              <h3>3) Kunde sieht nur Verlauf</h3>
+              <p>Kundenansicht ist read-only. Keine Bearbeitung, kein Login.</p>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="cta-row">
+            <button class="btn primary" onclick="location.hash='#/login'"><span class="ico"></span><span>Login testen</span></button>
+            <button class="btn secondary" onclick="location.hash='#/vehicle/HH-IX%20123'"><span class="ico"></span><span>Kundenansicht öffnen</span></button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDemo(){
+    app.innerHTML = `
+      <div class="card">
+        <div class="kicker"><span class="badge">Demo</span><span>Was du hier testen kannst</span></div>
+        <h2>In 2 Minuten siehst du den Ablauf.</h2>
+
+        <div class="section">
+          <div class="mini">
+            <h3>Schritt A: Als Werkstatt einloggen</h3>
+            <p class="muted">E-Mail: <code style="font-family:var(--mono)">werkstatt@ixservice.test</code> • Passwort: <code style="font-family:var(--mono)">workshop123</code></p>
+            <div class="cta-row">
+              <button class="btn primary" onclick="location.hash='#/login'"><span class="ico"></span><span>Zum Login</span></button>
+              <button class="btn secondary" onclick="location.hash='#/workshop'"><span class="ico"></span><span>Workshop Panel</span></button>
+            </div>
+          </div>
+
+          <div class="mini">
+            <h3>Schritt B: Neues Fahrzeug + Serviceeintrag</h3>
+            <p>Im Workshop Panel: Fahrzeug anlegen → Neuer Serviceeintrag → Checkliste abhaken → speichern.</p>
+          </div>
+
+          <div class="mini">
+            <h3>Schritt C: Kundenansicht öffnen</h3>
+            <p>Öffne die Kundenansicht über Kennzeichen (z.B. <code style="font-family:var(--mono)">HH-IX 123</code>) und prüfe den Verlauf.</p>
+            <div class="cta-row">
+              <button class="btn secondary" onclick="location.hash='#/vehicle/HH-IX%20123'"><span class="ico"></span><span>Kundenansicht: HH-IX 123</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLogin(){
+    app.innerHTML = "";
+    const u = getUser();
+    if(u){
+      const card = el(`
+        <div class="card">
+          <div class="kicker"><span class="badge">Session</span><span>Du bist eingeloggt</span></div>
+          <h2>${escapeHTML(u.name)}</h2>
+          <p class="muted">${escapeHTML(u.email)} • Rolle: <b>${u.role === "admin" ? "Admin" : "Werkstatt"}</b></p>
+          <div class="cta-row">
+            <button class="btn primary" id="goPanel"><span class="ico"></span><span>${u.role === "admin" ? "Zum Admin Panel" : "Zum Workshop Panel"}</span></button>
+            <button class="btn secondary" id="logout"><span class="ico"></span><span>Logout</span></button>
+          </div>
+        </div>
+      `);
+      card.querySelector("#goPanel").onclick = () => navigate(u.role === "admin" ? "#/admin" : "#/workshop");
+      card.querySelector("#logout").onclick = () => {
+        session.userId = null; session.role = null;
+        setSessionPill();
+        toast("Ausgeloggt.");
+        render();
+      };
+      app.appendChild(card);
+      return;
+    }
+
+    const card = el(`
+      <div class="card">
+        <div class="kicker"><span class="badge">Login</span><span>Werkstatt / Admin</span></div>
+        <h2>Anmelden</h2>
+        <p class="muted">Demo-Login. Später ersetzen wir das durch echte Accounts + Datenbank.</p>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">E-Mail</div>
+            <input class="input" id="email" placeholder="name@werkstatt.de" value="werkstatt@ixservice.test" />
+          </div>
+          <div class="field">
+            <div class="label">Passwort</div>
+            <input class="input" id="pass" type="password" placeholder="••••••••" value="workshop123" />
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn primary" id="loginBtn"><span class="ico"></span><span>Login</span></button>
+          <button class="btn secondary" id="fillAdmin"><span class="ico"></span><span>Admin</span></button>
+          <button class="btn secondary" id="fillWS"><span class="ico"></span><span>Werkstatt</span></button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="mini">
+          <h3>Testdaten</h3>
+          <p class="muted" style="margin:0;">
+            Admin: <code style="font-family:var(--mono)">admin@ixservice.test</code> / <code style="font-family:var(--mono)">admin123</code><br/>
+            Werkstatt: <code style="font-family:var(--mono)">werkstatt@ixservice.test</code> / <code style="font-family:var(--mono)">workshop123</code>
+          </p>
+        </div>
+      </div>
+    `);
+
+    card.querySelector("#fillAdmin").onclick = () => {
+      card.querySelector("#email").value = "admin@ixservice.test";
+      card.querySelector("#pass").value = "admin123";
+    };
+    card.querySelector("#fillWS").onclick = () => {
+      card.querySelector("#email").value = "werkstatt@ixservice.test";
+      card.querySelector("#pass").value = "workshop123";
+    };
+
+    card.querySelector("#loginBtn").onclick = () => {
+      const email = card.querySelector("#email").value.trim().toLowerCase();
+      const pass = card.querySelector("#pass").value;
+      const user = db.users.find(u => u.email.toLowerCase() === email && u.pass === pass);
+      if(!user){ toast("Login fehlgeschlagen."); return; }
+      session.userId = user.id;
+      session.role = user.role;
+      setSessionPill();
+      toast("Eingeloggt.");
+      navigate(user.role === "admin" ? "#/admin" : "#/workshop");
+    };
+
+    app.appendChild(card);
+  }
+
+  function renderWorkshop(){
+    if(!requireRole("workshop")) return;
+    const u = getUser();
+    const w = findWorkshopForUser(u);
+    if(!w){
+      app.innerHTML = `<div class="card"><h2>Kein Werkstatt-Profil gefunden</h2><p class="muted">Diese Demo erwartet ein Workshop-Profil.</p></div>`;
+      return;
+    }
+
+    const vehicles = db.vehicles.filter(v => v.workshopId === w.id);
+    const entries = db.serviceEntries
+      .filter(s => s.workshopId === w.id)
+      .sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+
+    const checklist = (db.checklists && db.checklists[w.id]) ? db.checklists[w.id] : defaultChecklist();
+
+    app.innerHTML = "";
+    const card = el(`
+      <div class="card">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div>
+            <div class="kicker"><span class="badge">Workshop</span><span>${escapeHTML(w.name)}</span></div>
+            <h2 style="margin-top:12px;">Werkstatt Panel</h2>
+            <p class="muted" style="margin:0;">
+              ${escapeHTML(w.address.street)}, ${escapeHTML(w.address.zip)} ${escapeHTML(w.address.city)} • ${escapeHTML(w.phone)}
+            </p>
+          </div>
+          <div class="cta-row" style="margin-top:0;">
+            <button class="btn primary" id="newEntryBtn"><span class="ico"></span><span>Neuer Serviceeintrag</span></button>
+            <button class="btn secondary" id="settingsBtn"><span class="ico"></span><span>Einstellungen</span></button>
+            <button class="btn secondary" id="logoutBtn"><span class="ico"></span><span>Logout</span></button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <div class="mini">
+            <h3>Fahrzeuge</h3>
+            <p class="muted">Anlegen, suchen, Kundenansicht öffnen.</p>
+
+            <div class="field">
+              <div class="label">Suchen (Kennzeichen)</div>
+              <input class="input" id="searchPlate" placeholder="z.B. HH-IX 123" />
+            </div>
+
+            <div class="cta-row">
+              <button class="btn secondary" id="addVehicleBtn"><span class="ico"></span><span>Fahrzeug anlegen</span></button>
+              <button class="btn secondary" id="openCustomerBtn"><span class="ico"></span><span>Kundenansicht öffnen</span></button>
+            </div>
+
+            <div class="hr"></div>
+            <div class="list" id="vehicleList"></div>
+          </div>
+
+          <div class="mini">
+            <h3>Letzte Serviceeinträge</h3>
+            <p class="muted">Schneller Überblick.</p>
+            <div class="list" id="entryList"></div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div id="drawer" class="mini hidden"></div>
+      </div>
+    `);
+
+    card.querySelector("#logoutBtn").onclick = () => {
+      session.userId = null; session.role = null;
+      toast("Ausgeloggt.");
+      navigate("#/login");
+    };
+
+    const drawer = card.querySelector("#drawer");
+
+    card.querySelector("#settingsBtn").onclick = () => {
+      drawer.classList.remove("hidden");
+      drawer.innerHTML = "";
+      drawer.appendChild(renderWorkshopSettings(w, checklist));
+    };
+
+    card.querySelector("#newEntryBtn").onclick = () => {
+      drawer.classList.remove("hidden");
+      drawer.innerHTML = "";
+      drawer.appendChild(renderNewServiceEntry(w, checklist));
+    };
+
+    card.querySelector("#addVehicleBtn").onclick = () => {
+      drawer.classList.remove("hidden");
+      drawer.innerHTML = "";
+      drawer.appendChild(renderAddVehicle(w));
+    };
+
+    card.querySelector("#openCustomerBtn").onclick = () => {
+      const plate = (card.querySelector("#searchPlate").value || "").trim();
+      if(!plate){ toast("Bitte Kennzeichen eingeben."); return; }
+      navigate("#/vehicle/" + encodeURIComponent(plate));
+    };
+
+    const vList = card.querySelector("#vehicleList");
+    if(vehicles.length === 0){
+      vList.innerHTML = `<div class="smallnote">Noch keine Fahrzeuge. Lege eins an.</div>`;
+    }else{
+      vehicles.slice(0,8).forEach(v => {
+        const it = el(`
+          <div class="item">
+            <div>
+              <h4>${escapeHTML(v.plate)}</h4>
+              <p>${escapeHTML(v.make)} ${escapeHTML(v.model)} ${v.vin ? "• VIN: " + escapeHTML(v.vin) : ""}</p>
+            </div>
+            <div class="right">
+              <button class="btn secondary" data-open="${escapeHTML(v.plate)}"><span class="ico"></span><span>Kunde</span></button>
+              <button class="btn secondary" data-new="${escapeHTML(v.id)}"><span class="ico"></span><span>Service</span></button>
+            </div>
+          </div>
+        `);
+        it.querySelector("[data-open]").onclick = () => navigate("#/vehicle/" + encodeURIComponent(v.plate));
+        it.querySelector("[data-new]").onclick = () => {
+          drawer.classList.remove("hidden");
+          drawer.innerHTML = "";
+          drawer.appendChild(renderNewServiceEntry(w, checklist, v.id));
+        };
+        vList.appendChild(it);
+      });
+    }
+
+    const eList = card.querySelector("#entryList");
+    if(entries.length === 0){
+      eList.innerHTML = `<div class="smallnote">Noch keine Einträge.</div>`;
+    }else{
+      entries.slice(0,6).forEach(s => {
+        const v = db.vehicles.find(v => v.id === s.vehicleId);
+        const it = el(`
+          <div class="item">
+            <div>
+              <h4>${escapeHTML(v ? v.plate : "Unbekannt")} • ${escapeHTML(s.date)}</h4>
+              <p>${escapeHTML(s.make)} ${escapeHTML(s.model)} • ${escapeHTML(String(s.km))} km</p>
+            </div>
+            <div class="right">
+              <button class="btn secondary" data-view="${escapeHTML(v ? v.plate : "")}"><span class="ico"></span><span>Öffnen</span></button>
+            </div>
+          </div>
+        `);
+        it.querySelector("[data-view]").onclick = () => { if(v) navigate("#/vehicle/" + encodeURIComponent(v.plate)); };
+        eList.appendChild(it);
+      });
+    }
+
+    app.appendChild(card);
+  }
+
+  function renderAddVehicle(workshop){
+    const box = el(`
+      <div>
+        <h3 style="margin:0 0 8px;">Fahrzeug anlegen</h3>
+        <div class="row">
+          <div class="field">
+            <div class="label">Kennzeichen</div>
+            <input class="input" id="plate" placeholder="z.B. HH-IX 123" />
+          </div>
+          <div class="field">
+            <div class="label">VIN (optional)</div>
+            <input class="input" id="vin" placeholder="optional" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <div class="label">Marke</div>
+            <input class="input" id="make" placeholder="z.B. VW" />
+          </div>
+          <div class="field">
+            <div class="label">Modell</div>
+            <input class="input" id="model" placeholder="z.B. Golf 7" />
+          </div>
+        </div>
+        <div class="cta-row">
+          <button class="btn primary" id="save"><span class="ico"></span><span>Speichern</span></button>
+          <button class="btn secondary" id="close"><span class="ico"></span><span>Schließen</span></button>
+        </div>
+      </div>
+    `);
+
+    box.querySelector("#close").onclick = () => { box.closest("#drawer").classList.add("hidden"); };
+
+    box.querySelector("#save").onclick = () => {
+      const plate = box.querySelector("#plate").value.trim();
+      const vin = box.querySelector("#vin").value.trim();
+      const make = box.querySelector("#make").value.trim();
+      const model = box.querySelector("#model").value.trim();
+
+      if(!plate || !make || !model){ toast("Bitte Kennzeichen, Marke und Modell ausfüllen."); return; }
+      const exists = db.vehicles.find(v => v.workshopId === workshop.id && v.plate.toLowerCase() === plate.toLowerCase());
+      if(exists){ toast("Fahrzeug existiert bereits."); return; }
+
+      db.vehicles.push({ id: uid("v"), plate, vin, make, model, workshopId: workshop.id, createdAt: nowISO() });
+      saveDB(db);
+      toast("Fahrzeug gespeichert.");
+      render();
+    };
+
+    return box;
+  }
+
+  function renderWorkshopSettings(workshop, checklist){
+    const box = el(`
+      <div>
+        <h3 style="margin:0 0 8px;">Einstellungen</h3>
+        <p class="muted" style="margin-top:0;">Checkliste anpassen (eigene Positionen hinzufügen).</p>
+
+        <div class="mini">
+          <h3 style="margin:0 0 8px;">Neue Checklisten-Position</h3>
+          <div class="row">
+            <div class="field">
+              <div class="label">Kategorie</div>
+              <select class="select" id="cat"></select>
+            </div>
+            <div class="field">
+              <div class="label">Text</div>
+              <input class="input" id="itemText" placeholder="z.B. Klimaservice durchgeführt" />
+            </div>
+          </div>
+          <div class="cta-row">
+            <button class="btn primary" id="add"><span class="ico"></span><span>Hinzufügen</span></button>
+            <button class="btn secondary" id="close"><span class="ico"></span><span>Schließen</span></button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+        <div class="smallnote">Aktuelle Kategorien:</div>
+        <div id="cats"></div>
+      </div>
+    `);
+
+    const catSel = box.querySelector("#cat");
+    checklist.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.title;
+      catSel.appendChild(opt);
+    });
+
+    const cats = box.querySelector("#cats");
+    cats.innerHTML = checklist.map(c => `<div class="tag"><span>${escapeHTML(c.title)}</span> <code>${c.items.length} Einträge</code></div>`).join("");
+
+    box.querySelector("#close").onclick = () => box.closest("#drawer").classList.add("hidden");
+
+    box.querySelector("#add").onclick = () => {
+      const catId = catSel.value;
+      const txt = box.querySelector("#itemText").value.trim();
+      if(!txt){ toast("Bitte Text eingeben."); return; }
+      const cat = checklist.find(c => c.id === catId);
+      if(!cat){ toast("Kategorie nicht gefunden."); return; }
+      cat.items.push(txt);
+      db.checklists[workshop.id] = checklist;
+      saveDB(db);
+      toast("Position hinzugefügt.");
+      render();
+    };
+
+    return box;
+  }
+
+  function renderNewServiceEntry(workshop, checklist, preselectVehicleId){
+    const vehicles = db.vehicles.filter(v => v.workshopId === workshop.id);
+
+    const box = el(`
+      <div>
+        <h3 style="margin:0 0 8px;">Neuer Serviceeintrag</h3>
+        <p class="muted" style="margin-top:0;">Marke/Modell + Kilometerstand + Checkliste abhaken.</p>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Fahrzeug</div>
+            <select class="select" id="vehicle"></select>
+            <div class="smallnote">Wenn das Fahrzeug fehlt: zuerst „Fahrzeug anlegen“.</div>
+          </div>
+          <div class="field">
+            <div class="label">Datum</div>
+            <input class="input" id="date" type="date" value="${todayYMD()}" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Marke</div>
+            <input class="input" id="make" placeholder="z.B. VW" />
+          </div>
+          <div class="field">
+            <div class="label">Modell</div>
+            <input class="input" id="model" placeholder="z.B. Golf 7" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Kilometerstand (km)</div>
+            <input class="input" id="km" type="number" min="0" placeholder="z.B. 184250" />
+          </div>
+          <div class="field">
+            <div class="label">Notiz (optional)</div>
+            <input class="input" id="notes" placeholder="kurz & sachlich" />
+          </div>
+        </div>
+
+        <div class="hr"></div>
+        <div class="check-grid" id="checks"></div>
+
+        <div class="cta-row">
+          <button class="btn primary" id="save"><span class="ico"></span><span>Speichern</span></button>
+          <button class="btn secondary" id="close"><span class="ico"></span><span>Schließen</span></button>
+        </div>
+      </div>
+    `);
+
+    const vSel = box.querySelector("#vehicle");
+    if(vehicles.length === 0){
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Keine Fahrzeuge vorhanden";
+      vSel.appendChild(opt);
+    }else{
+      vehicles.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.id;
+        opt.textContent = `${v.plate} • ${v.make} ${v.model}`;
+        vSel.appendChild(opt);
+      });
+      if(preselectVehicleId) vSel.value = preselectVehicleId;
+
+      const applyVehicle = () => {
+        const v = db.vehicles.find(v => v.id === vSel.value);
+        if(v){
+          box.querySelector("#make").value = v.make || "";
+          box.querySelector("#model").value = v.model || "";
+        }
+      };
+      vSel.addEventListener("change", applyVehicle);
+      applyVehicle();
+    }
+
+    const checks = box.querySelector("#checks");
+    const selected = new Set();
+
+    checklist.forEach(cat => {
+      const c = el(`
+        <div class="check-cat">
+          <h4><span>${escapeHTML(cat.title)}</span><span class="badge">${cat.items.length}</span></h4>
+          <div class="checks"></div>
+        </div>
+      `);
+      const list = c.querySelector(".checks");
+      cat.items.forEach(item => {
+        const id = "chk_" + Math.random().toString(16).slice(2,10);
+        const row = el(`
+          <label class="chk" for="${id}">
+            <input type="checkbox" id="${id}" />
+            <div class="txt">${escapeHTML(item)}</div>
+          </label>
+        `);
+        row.querySelector("input").addEventListener("change", (e) => {
+          if(e.target.checked) selected.add(item);
+          else selected.delete(item);
+        });
+        list.appendChild(row);
+      });
+      checks.appendChild(c);
+    });
+
+    box.querySelector("#close").onclick = () => box.closest("#drawer").classList.add("hidden");
+
+    box.querySelector("#save").onclick = () => {
+      const vehicleId = vSel.value;
+      if(!vehicleId){ toast("Bitte zuerst ein Fahrzeug anlegen."); return; }
+
+      const date = box.querySelector("#date").value || todayYMD();
+      const make = box.querySelector("#make").value.trim();
+      const model = box.querySelector("#model").value.trim();
+      const km = Number(box.querySelector("#km").value || 0);
+      const notes = box.querySelector("#notes").value.trim();
+
+      if(!make || !model || !km){ toast("Bitte Marke, Modell und Kilometerstand ausfüllen."); return; }
+      if(selected.size === 0){ toast("Bitte mindestens eine Tätigkeit auswählen."); return; }
+
+      db.serviceEntries.push({
+        id: uid("s"),
+        vehicleId,
+        workshopId: workshop.id,
+        date, km, make, model,
+        notes,
+        tasksDone: Array.from(selected),
+        createdAt: nowISO()
+      });
+
+      const v = db.vehicles.find(v => v.id === vehicleId);
+      if(v){ v.make = make; v.model = model; }
+
+      saveDB(db);
+      toast("Serviceeintrag gespeichert.");
+      render();
+    };
+
+    return box;
+  }
+
+  function renderAdmin(){
+    if(!requireRole("admin")) return;
+
+    const workshops = db.workshops.slice().sort((a,b)=> a.name.localeCompare(b.name));
+
+    app.innerHTML = "";
+    const card = el(`
+      <div class="card">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div>
+            <div class="kicker"><span class="badge">Admin</span><span>IX Service Console</span></div>
+            <h2 style="margin-top:12px;">Admin Panel</h2>
+            <p class="muted" style="margin:0;">Werkstätten anlegen und verwalten (MVP).</p>
+          </div>
+          <div class="cta-row" style="margin-top:0;">
+            <button class="btn primary" id="addWSBtn"><span class="ico"></span><span>Werkstatt hinzufügen</span></button>
+            <button class="btn secondary" id="logoutBtn"><span class="ico"></span><span>Logout</span></button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <div class="mini">
+            <h3>Werkstätten</h3>
+            <p class="muted">In Produktion: Invite-Link, Rollen, Limits, Audit-Log.</p>
+            <div class="list" id="wsList"></div>
+          </div>
+
+          <div class="mini">
+            <h3>Systemstatus</h3>
+            <p class="muted" style="margin-bottom:10px;">Diese Demo speichert alles im Browser (localStorage).</p>
+            <div class="tag"><span>Workshops:</span> <code>${workshops.length}</code></div>
+            <div class="tag"><span>Vehicles:</span> <code>${db.vehicles.length}</code></div>
+            <div class="tag"><span>Service Entries:</span> <code>${db.serviceEntries.length}</code></div>
+
+            <div class="hr"></div>
+
+            <div class="cta-row">
+              <button class="btn secondary" id="exportBtn"><span class="ico"></span><span>Export (JSON)</span></button>
+              <button class="btn secondary" id="importBtn"><span class="ico"></span><span>Import (JSON)</span></button>
+              <button class="btn danger" id="resetBtn"><span class="ico"></span><span>Demo Reset</span></button>
+            </div>
+
+            <input type="file" id="fileInput" class="hidden" accept="application/json" />
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div id="drawer" class="mini hidden"></div>
+      </div>
+    `);
+
+    card.querySelector("#logoutBtn").onclick = () => {
+      session.userId = null; session.role = null;
+      toast("Ausgeloggt.");
+      navigate("#/login");
+    };
+
+    const drawer = card.querySelector("#drawer");
+    card.querySelector("#addWSBtn").onclick = () => {
+      drawer.classList.remove("hidden");
+      drawer.innerHTML = "";
+      drawer.appendChild(renderAddWorkshop());
+    };
+
+    const wsList = card.querySelector("#wsList");
+    if(workshops.length === 0){
+      wsList.innerHTML = `<div class="smallnote">Noch keine Werkstätten.</div>`;
+    }else{
+      workshops.forEach(w => {
+        const it = el(`
+          <div class="item">
+            <div>
+              <h4>${escapeHTML(w.name)}</h4>
+              <p>${escapeHTML(w.address.street)}, ${escapeHTML(w.address.zip)} ${escapeHTML(w.address.city)} • ${escapeHTML(w.phone)}</p>
+            </div>
+            <div class="right">
+              <span class="badge">ID: ${escapeHTML(w.id)}</span>
+            </div>
+          </div>
+        `);
+        wsList.appendChild(it);
+      });
+    }
+
+    card.querySelector("#exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ixservice-demo-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const fileInput = card.querySelector("#fileInput");
+    card.querySelector("#importBtn").onclick = () => fileInput.click();
+    fileInput.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      try{
+        const txt = await f.text();
+        const parsed = JSON.parse(txt);
+        if(!parsed || !parsed.users || !parsed.workshops){
+          toast("Ungültige Datei.");
+          return;
+        }
+        db = parsed;
+        saveDB(db);
+        toast("Import erfolgreich.");
+        render();
+      }catch(err){
+        toast("Import fehlgeschlagen.");
+      }
+    });
+
+    card.querySelector("#resetBtn").onclick = () => {
+      localStorage.removeItem(LS_KEY);
+      db = loadDB();
+      toast("Demo zurückgesetzt.");
+      render();
+    };
+
+    app.appendChild(card);
+  }
+
+  function renderAddWorkshop(){
+    const box = el(`
+      <div>
+        <h3 style="margin:0 0 8px;">Werkstatt hinzufügen</h3>
+        <p class="muted" style="margin-top:0;">In dieser Demo wird auch ein Werkstatt-Login erstellt (E-Mail + Passwort).</p>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Name</div>
+            <input class="input" id="name" placeholder="z.B. Auto Service Müller" />
+          </div>
+          <div class="field">
+            <div class="label">E-Mail (Login)</div>
+            <input class="input" id="email" placeholder="z.B. kontakt@werkstatt.de" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Telefon</div>
+            <input class="input" id="phone" placeholder="+49 ..." />
+          </div>
+          <div class="field">
+            <div class="label">WhatsApp</div>
+            <input class="input" id="wa" placeholder="+49 ..." />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Straße</div>
+            <input class="input" id="street" placeholder="Straße 1" />
+          </div>
+          <div class="field">
+            <div class="label">PLZ</div>
+            <input class="input" id="zip" placeholder="20095" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Stadt</div>
+            <input class="input" id="city" placeholder="Hamburg" />
+          </div>
+          <div class="field">
+            <div class="label">Passwort (Demo)</div>
+            <input class="input" id="pass" type="password" placeholder="mind. 6 Zeichen" value="workshop123" />
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn primary" id="save"><span class="ico"></span><span>Speichern</span></button>
+          <button class="btn secondary" id="close"><span class="ico"></span><span>Schließen</span></button>
+        </div>
+      </div>
+    `);
+
+    box.querySelector("#close").onclick = () => box.closest("#drawer").classList.add("hidden");
+
+    box.querySelector("#save").onclick = () => {
+      const name = box.querySelector("#name").value.trim();
+      const email = box.querySelector("#email").value.trim().toLowerCase();
+      const phone = box.querySelector("#phone").value.trim();
+      const wa = box.querySelector("#wa").value.trim();
+      const street = box.querySelector("#street").value.trim();
+      const zip = box.querySelector("#zip").value.trim();
+      const city = box.querySelector("#city").value.trim();
+      const pass = box.querySelector("#pass").value;
+
+      if(!name || !email || !pass){ toast("Bitte Name, E-Mail und Passwort ausfüllen."); return; }
+      if(db.users.some(u => u.email.toLowerCase() === email)){ toast("E-Mail existiert bereits."); return; }
+
+      const wid = uid("w");
+      db.workshops.push({
+        id: wid,
+        name,
+        address: { street, zip, city, country:"DE" },
+        phone: phone || "",
+        whatsapp: wa || phone || "",
+        email
+      });
+
+      db.users.push({ id: uid("u"), role:"workshop", email, pass, name, workshopId: wid });
+      db.checklists[wid] = defaultChecklist();
+
+      saveDB(db);
+      toast("Werkstatt angelegt.");
+      render();
+    };
+
+    return box;
+  }
+
+  function renderVehicle(plateArg){
+    const plate = (plateArg || "").trim();
+    const v = db.vehicles.find(v => v.plate.toLowerCase() === plate.toLowerCase());
+
+    app.innerHTML = "";
+    if(!plate){
+      app.innerHTML = `
+        <div class="card">
+          <div class="kicker"><span class="badge">Kunde</span><span>Service-Historie</span></div>
+          <h2>Keine Kennzeichen-ID übergeben</h2>
+          <p class="muted">Öffne z.B. <code style="font-family:var(--mono)">#/vehicle/HH-IX%20123</code></p>
+          <div class="cta-row">
+            <button class="btn secondary" onclick="location.hash='#/'"><span class="ico"></span><span>Zur Startseite</span></button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if(!v){
+      app.innerHTML = `
+        <div class="card">
+          <div class="kicker"><span class="badge">Kunde</span><span>Service-Historie</span></div>
+          <h2>Fahrzeug nicht gefunden</h2>
+          <p class="muted">Kennzeichen: <b>${escapeHTML(plate)}</b></p>
+          <p class="muted">Tipp: Lege das Fahrzeug im Workshop Panel an und erstelle einen Serviceeintrag.</p>
+          <div class="cta-row">
+            <button class="btn primary" onclick="location.hash='#/login'"><span class="ico"></span><span>Werkstatt-Login</span></button>
+            <button class="btn secondary" onclick="location.hash='#/'"><span class="ico"></span><span>Zur Startseite</span></button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const w = db.workshops.find(w => w.id === v.workshopId);
+    const entries = db.serviceEntries
+      .filter(s => s.vehicleId === v.id)
+      .sort((a,b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+
+    const last = entries[0];
+
+    const card = el(`
+      <div class="card">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div>
+            <div class="kicker"><span class="badge">Kunde</span><span>Service-Historie (read-only)</span></div>
+            <h2 style="margin-top:12px;">${escapeHTML(v.plate)} • ${escapeHTML(v.make)} ${escapeHTML(v.model)}</h2>
+            <p class="muted" style="margin:0;">
+              ${w ? `Werkstatt: <b>${escapeHTML(w.name)}</b> • ${escapeHTML(w.phone)}` : `Werkstatt: unbekannt`}
+            </p>
+          </div>
+          <div class="cta-row" style="margin-top:0;">
+            <button class="btn secondary" id="back"><span class="ico"></span><span>Zur Startseite</span></button>
+            <button class="btn primary" id="loginAsWs"><span class="ico"></span><span>Werkstatt-Login</span></button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <div class="mini">
+            <h3>Letzter Service</h3>
+            ${last ? `
+              <div class="tag"><span>Datum:</span> <code>${escapeHTML(last.date)}</code></div>
+              <div class="tag"><span>Kilometer:</span> <code>${escapeHTML(String(last.km))} km</code></div>
+              <div class="hr"></div>
+              <div class="smallnote">Durchgeführte Arbeiten:</div>
+              <div style="margin-top:8px;">
+                ${last.tasksDone.map(t => `<div class="tag"><span>✓</span><span>${escapeHTML(t)}</span></div>`).join("")}
+              </div>
+              ${last.notes ? `<div class="hr"></div><div class="smallnote">Notiz:</div><p style="margin-top:6px;">${escapeHTML(last.notes)}</p>` : ``}
+            ` : `<p class="muted">Noch keine Einträge vorhanden.</p>`}
+          </div>
+
+          <div class="mini">
+            <h3>Verlauf</h3>
+            <p class="muted">Alle Einträge in zeitlicher Reihenfolge.</p>
+            <div class="list" id="timeline"></div>
+          </div>
+        </div>
+      </div>
+    `);
+
+    card.querySelector("#back").onclick = () => navigate("#/");
+    card.querySelector("#loginAsWs").onclick = () => navigate("#/login");
+
+    const tl = card.querySelector("#timeline");
+    if(entries.length === 0){
+      tl.innerHTML = `<div class="smallnote">Noch keine Serviceeinträge.</div>`;
+    }else{
+      entries.forEach(s => {
+        const it = el(`
+          <div class="item">
+            <div>
+              <h4>${escapeHTML(s.date)} • ${escapeHTML(String(s.km))} km</h4>
+              <p>${escapeHTML(s.make)} ${escapeHTML(s.model)}</p>
+              <p class="muted" style="margin-top:6px;">
+                ${s.tasksDone.slice(0,3).map(t => "✓ " + t).join(" • ")}${s.tasksDone.length > 3 ? " • …" : ""}
+              </p>
+            </div>
+            <div class="right">
+              <span class="badge">${escapeHTML(s.id)}</span>
+            </div>
+          </div>
+        `);
+        tl.appendChild(it);
+      });
+    }
+
+    app.appendChild(card);
+  }
+
+})();
+</script>
+</body>
+</html>
